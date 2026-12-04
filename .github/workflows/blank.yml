@@ -1,4 +1,4 @@
-name: Build and Upload Artifact
+name: Clone AshFlor and Build Artifact
 
 on:
   push:
@@ -6,23 +6,22 @@ on:
   workflow_dispatch:
 
 jobs:
-  build-wasm:
+  build:
     runs-on: ubuntu-latest
 
     steps:
-    - name: Checkout repository
-      uses: actions/checkout@v4
-      # 确保拉取到根目录，这是默认行为，但显式声明更清晰
-      with:
-        fetch-depth: 0
-
-    - name: Verify repository structure
+    - name: Clone AshFlor repository
       run: |
-        echo "当前工作目录: $(pwd)"
-        echo "列出文件:"
-        ls -la
-        echo "检查 package.json 是否存在:"
+        echo "当前目录: $(pwd)"
+        git clone https://github.com/aqiangei/AshFlor.git
+        echo "克隆完成，目录内容:"
+        ls -la AshFlor
+
+    - name: Verify project files
+      run: |
+        cd AshFlor
         test -f package.json && echo "✓ package.json 存在" || (echo "✗ package.json 不存在" && exit 1)
+        test -d cpp && echo "✓ cpp 目录存在" || (echo "✗ cpp 目录不存在" && exit 1)
 
     - name: Setup Node.js
       uses: actions/setup-node@v4
@@ -35,14 +34,16 @@ jobs:
         version: '3.1.70'
 
     - name: Install Dependencies
+      working-directory: ./AshFlor
       run: npm install
 
     - name: Build Project
+      working-directory: ./AshFlor
       run: npm run build
 
     - name: Upload Artifact
       uses: actions/upload-artifact@v4
       with:
         name: ashflor-build-artifact
-        path: dist/
+        path: AshFlor/dist/
         retention-days: 7
