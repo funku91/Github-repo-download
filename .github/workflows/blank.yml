@@ -3,7 +3,7 @@ name: Build and Upload Artifact
 on:
   push:
     branches: [ main, master ]
-  workflow_dispatch: # 允许手动触发
+  workflow_dispatch:
 
 jobs:
   build-wasm:
@@ -12,27 +12,37 @@ jobs:
     steps:
     - name: Checkout repository
       uses: actions/checkout@v4
+      # 确保拉取到根目录，这是默认行为，但显式声明更清晰
+      with:
+        fetch-depth: 0
+
+    - name: Verify repository structure
+      run: |
+        echo "当前工作目录: $(pwd)"
+        echo "列出文件:"
+        ls -la
+        echo "检查 package.json 是否存在:"
+        test -f package.json && echo "✓ package.json 存在" || (echo "✗ package.json 不存在" && exit 1)
 
     - name: Setup Node.js
       uses: actions/setup-node@v4
       with:
-        node-version: '22' # 项目README要求 Node.js 22
+        node-version: '22'
 
     - name: Setup Emscripten SDK
       uses: mymindstorm/setup-emsdk@v14
       with:
-        version: '3.1.70' # 可根据需要调整版本，建议选择一个稳定版
+        version: '3.1.70'
 
     - name: Install Dependencies
-      working-directory: ./AshFlor  # 请替换为你的实际子目录名
       run: npm install
 
     - name: Build Project
-      working-directory: ./AshFlor
       run: npm run build
 
     - name: Upload Artifact
       uses: actions/upload-artifact@v4
       with:
         name: ashflor-build-artifact
-        path: AshFlor/dist/  # 产物路径也要相应调整
+        path: dist/
+        retention-days: 7
