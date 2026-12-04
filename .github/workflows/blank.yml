@@ -24,15 +24,15 @@ jobs:
         version: '3.1.70' # 可根据需要调整版本，建议选择一个稳定版
 
     - name: Install Dependencies
+      working-directory: ./AshFlor  # 请替换为你的实际子目录名
       run: npm install
 
     - name: Build Project
+      working-directory: ./AshFlor
       run: npm run build
-      # 此命令会调用 emscripten 编译 C++ 代码到 WASM，并将产物输出到 dist/ 目录
 
     - name: Upload Artifact
       uses: actions/upload-artifact@v4
       with:
         name: ashflor-build-artifact
-        path: dist/
-        retention-days: 7 # 可选，设置保留天数
+        path: AshFlor/dist/  # 产物路径也要相应调整
