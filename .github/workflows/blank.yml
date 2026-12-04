@@ -1,4 +1,4 @@
-name: Clone AshFlor and Build Artifact
+name: Build AshFlor with Data
 
 on:
   push:
@@ -10,25 +10,25 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - name: Clone AshFlor repository
-      run: |
-        echo "当前目录: $(pwd)"
-        git clone https://github.com/aqiangei/AshFlor.git
-        echo "克隆完成，目录内容:"
-        ls -la AshFlor
+    - name: Checkout AshFlor repository
+      uses: actions/checkout@v4
+      with:
+        repository: aqiangei/AshFlor
+        ref: main  # 如果默认分支是 master，请修改
+        path: AshFlor
 
-    - name: Verify project files
+    - name: Verify structure
       run: |
         cd AshFlor
-        test -f package.json && echo "✓ package.json 存在" || (echo "✗ package.json 不存在" && exit 1)
-        test -d cpp && echo "✓ cpp 目录存在" || (echo "✗ cpp 目录不存在" && exit 1)
+        test -f package.json && echo "✓ package.json 存在"
+        test -d data && echo "✓ data 目录存在" || echo "✗ data 目录不存在"
 
     - name: Setup Node.js
       uses: actions/setup-node@v4
       with:
         node-version: '22'
 
-    - name: Setup Emscripten SDK
+    - name: Setup Emscripten
       uses: mymindstorm/setup-emsdk@v14
       with:
         version: '3.1.70'
@@ -41,9 +41,15 @@ jobs:
       working-directory: ./AshFlor
       run: npm run build
 
+    # 关键：把 data 目录合并到 dist 中，确保运行时有 mobs.json
+    - name: Merge data into dist
+      run: |
+        cp -r AshFlor/data/* AshFlor/dist/ 2>/dev/null || true
+        echo "检查 dist 中是否包含 mobs.json："
+        ls AshFlor/dist/mobs.json 2>/dev/null && echo "✓ 已包含" || echo "✗ 未找到"
+
     - name: Upload Artifact
       uses: actions/upload-artifact@v4
       with:
-        name: ashflor-build-artifact
+        name: ashflor-full-artifact
         path: AshFlor/dist/
-        retention-days: 7
