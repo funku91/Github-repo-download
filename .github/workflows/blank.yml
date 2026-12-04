@@ -1,25 +1,38 @@
-name: Pack Kernel Repo
-on: workflow_dispatch  # 允许你手动点击运行
+name: Build and Upload Artifact
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch: # 允许手动触发
 
 jobs:
-  pack:
+  build-wasm:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout target repo (shallow)
-        uses: actions/checkout@v4
-        with:
-          repository: 'oppo-source/android_kernel_oppo_sm4250' # 替换成真实的仓库路径
-          path: kernel_src
-          fetch-depth: 1  # 只拉最新提交，极大减少 Actions 内部的传输量
+    - name: Checkout repository
+      uses: actions/checkout@v4
 
-      - name: Archive the source code
-        run: |
-          # 把整个目录打包成 tar.gz，压缩率高，适合源码
-          tar -czf kernel_src.tar.gz kernel_src/
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '22' # 项目README要求 Node.js 22
 
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: kernel-source-archive
-          path: kernel_src.tar.gz
-          retention-days: 1  # 保持一天即可，尽快下载
+    - name: Setup Emscripten SDK
+      uses: mymindstorm/setup-emsdk@v14
+      with:
+        version: '3.1.70' # 可根据需要调整版本，建议选择一个稳定版
+
+    - name: Install Dependencies
+      run: npm install
+
+    - name: Build Project
+      run: npm run build
+      # 此命令会调用 emscripten 编译 C++ 代码到 WASM，并将产物输出到 dist/ 目录
+
+    - name: Upload Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: ashflor-build-artifact
+        path: dist/
+        retention-days: 7 # 可选，设置保留天数
